@@ -163,6 +163,13 @@ def run_ppo(config) -> None:
     os.environ["CUDA_VISIBLE_DEVICES"] = str(config.system.CUDA_VISIBLE_DEVICES)
     print(f"CUDA_VISIBLE_DEVICES: {os.environ['CUDA_VISIBLE_DEVICES']}")
     os.environ["ENSURE_CUDA_VISIBLE_DEVICES"] = os.environ.get('CUDA_VISIBLE_DEVICES', '')
+    
+    # Set Ray temporary directory to avoid permission issues
+    ray_tmpdir = os.path.expanduser("~/tmp")
+    os.makedirs(ray_tmpdir, exist_ok=True)
+    os.environ["RAY_TMPDIR"] = ray_tmpdir
+    print(f"RAY_TMPDIR: {ray_tmpdir}")
+    
     if not ray.is_initialized():
         # this is for local ray cluster
         ray.init(runtime_env={
@@ -170,7 +177,8 @@ def run_ppo(config) -> None:
                 'TOKENIZERS_PARALLELISM': 'true',
                 'NCCL_DEBUG': 'WARN',
                 'VLLM_LOGGING_LEVEL': 'WARN',
-                "RAY_DEBUG": "legacy" # used here for simpler breakpoint()
+                "RAY_DEBUG": "legacy", # used here for simpler breakpoint()
+                "RAY_TMPDIR": ray_tmpdir
             }
         })
 
@@ -287,6 +295,7 @@ class TaskRunner:
             reward_fn=reward_fn,
             val_reward_fn=val_reward_fn
         )
+        #训练器初始化
         trainer.init_workers()
         trainer.init_agent_proxy()
         trainer.fit()

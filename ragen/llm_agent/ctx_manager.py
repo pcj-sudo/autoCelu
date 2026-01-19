@@ -255,6 +255,8 @@ class ContextManager:
                 env_output['history'] = env_output['history'][-max_k:]
             
             max_model_len = getattr(self.config.actor_rollout_ref.rollout, "max_model_len", None)
+            # Get response_length to reserve space for generation
+            response_length = getattr(self.config.actor_rollout_ref.rollout, "response_length", 128) if not prepare_for_update else 0
             history = env_output['history']
             truncated = False
 
@@ -291,12 +293,15 @@ class ContextManager:
                 if max_model_len is None:
                     break
                 token_len = len(self.tokenizer(text_with_prompt, add_special_tokens=False)["input_ids"])
-                if token_len <= max_model_len:
+                # Reserve space for response generation: prompt_length + response_length <= max_model_len
+                # For safety, we use < instead of <= to ensure there's always room for generation
+                max_prompt_len = max_model_len - response_length if response_length > 0 else max_model_len
+                if token_len < max_prompt_len:
                     break
                 if len(history) <= 1:
                     logging.error(
-                        "The model in env %s has exceeded max_model_len %d in one turn (%d tokens). Please try to increase max_model_len.",
-                        env_output["env_id"], max_model_len, token_len,
+                        "The model in env %s has exceeded max_prompt_len %d (max_model_len %d - response_length %d) in one turn (%d tokens). Please try to increase max_model_len.",
+                        env_output["env_id"], max_prompt_len, max_model_len, response_length, token_len,
                     )
                     break
                 history = history[1:]
@@ -304,9 +309,10 @@ class ContextManager:
 
             if truncated:
                 env_output['history'] = history
+                max_prompt_len = max_model_len - response_length if response_length > 0 else max_model_len
                 logging.warning(
-                    "Truncated history for env %s to keep prompt within %d tokens (current %d).",
-                    env_output["env_id"], max_model_len, token_len,
+                    "Truncated history for env %s to keep prompt within %d tokens (max_model_len %d - response_length %d, current %d).",
+                    env_output["env_id"], max_prompt_len, max_model_len, response_length, token_len,
                 )
 
             llm_input_texts.append(text_with_prompt)

@@ -190,10 +190,13 @@ class LLMAgentProxy:
             raise ValueError(f"Unsupported actor worker type: {type(self.actor_wg)}")
 
         return lm_outputs
-
+    #生成一个batch的轨迹数据，dataproto是DataProto对象
     def rollout(self, dataproto: DataProto, val=False):
+        # 根据val参数选择对应的环境状态管理器（es_manager）和上下文管理器（ctx_manager）。
+        # 如果是验证阶段(val=True)则用验证用的es_manager和ctx_manager，否则用训练用的。
         es_manager = self.val_es_manager if val else self.train_es_manager
         ctx_manager = self.val_ctx_manager if val else self.train_ctx_manager
+        #重置环境，env_outputs相当于是环境最初提示词，应该是batchsize个
         env_outputs = es_manager.reset()
 
         max_turn = self.config.agent_proxy.max_turn
@@ -235,21 +238,27 @@ class LLMAgentProxy:
                     lm_outputs.non_tensor_batch["entropys"],
                     lm_outputs.non_tensor_batch["env_ids"],
                 )
+                #这里相当于是lm_outputs出来不是batchsize的形状了，而是有几个轨迹还有返回几个，用env_ids来表明是哪个
                 n_tokens[env_ids] += lm_outputs.non_tensor_batch["n_tokens"]
                 entropys[env_ids] += turn_entropy
                 n_turns[env_ids] += 1
 
             if mode == "multiturn-end":
                 finalized = True
+            #根据lm_outputs生成env_inputs，env_inputs是环境输入，不一定是batchsize个，通过env_ids匹配
+            # env_inputs 是一个 List[Dict] 类型，表示每个环境实例的输入字典列表
             env_inputs: List[Dict] = ctx_manager.get_env_inputs(lm_outputs)
             env_outputs: List[Dict] = es_manager.step(env_inputs)
+            # 如果env_outputs长度为0，说明所有环境实例都已经完成推理
             if len(env_outputs) == 0:  # all finished
+                # 针对多轮对话，且还未最终收尾，需要再补一次最终的生成（multiturn-end）
                 if multi_turn and not finalized and last_inputs is not None:
-                    last_inputs.meta_info["skip_generation"] = True
+                    last_inputs.meta_info["skip_generation"] = True  # 跳过实际生成，仅用于workflow收尾
                     last_inputs.meta_info["mode"] = "multiturn-end"
+                    # 这一句用于补充多轮对话在未准确“收尾”时，强制调用一次generate_sequences，主要为了完成workflow流程（如多轮对话最后一个turn的收尾处理），但由于skip_generation被置为True，这里通常不会真正生成，只是推动流程终结。
                     self.generate_sequences(last_inputs)
-                    finalized = True
-                break
+                    finalized = True  # 更新已完成标志
+                break  # 跳出多轮循环
 
         if multi_turn and not finalized and last_inputs is not None:
             last_inputs.meta_info["skip_generation"] = True

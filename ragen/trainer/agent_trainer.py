@@ -8,6 +8,7 @@ import uuid
 import ray
 import torch
 import numpy as np
+import math
 from collections import defaultdict
 from omegaconf import OmegaConf, open_dict
 from torch.utils.data import Dataset, Sampler
@@ -53,18 +54,42 @@ from ragen.utils import GenerationsLogger
 from ragen.trainer.rollout_filter import build_rollout_filter
 
 
+def combination(n, k):
+    """
+    计算组合数C(n, k)：从n个元素中选k个的种数
+    """
+    if k < 0 or k > n:
+        return 0
+    return math.factorial(n) // (math.factorial(k) * math.factorial(n - k))
 
-def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0, num_repeat=1, multi_turn=False, norm_adv_by_std_in_grpo=True, bi_level_gae=False, high_level_gamma=1.0):
+
+def group_adv_discount(N, n, k):
+    r_mean = 1 - combination(N - n, k) / combination(N, k)
+    r_std = np.sqrt(r_mean * (1 - r_mean))
+    a_pos = (1 - r_mean) / (1e-8 + r_std)
+    p = n / N
+    q = 1 - p
+    adv_pos2 = (q / p) ** 0.5
+    return a_pos / adv_pos2
+
+
+def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0, num_repeat=1, multi_turn=False, norm_adv_by_std_in_grpo=True, bi_level_gae=False, high_level_gamma=1.0, zero_values_on_negative_vf_explained_var=False):
     # Back-compatible with trainers that do not compute response mask in fit
     if "response_mask" not in data.batch:
         data.batch["response_mask"] = compute_response_mask(data)
+    
+    # 初始化置零标志
+    values_zeroed = 0
+    pre_zero_vf_explained_var = None
+    
     # prepare response group
     # TODO: add other ways to estimate advantages
     if adv_estimator == AdvantageEstimator.GAE:
+        values = data.batch["values"]
         if bi_level_gae:
             advantages, returns = core_algos.compute_bi_level_gae_advantage_return(
                 token_level_rewards=data.batch["token_level_rewards"],
-                values=data.batch["values"],
+                values=values,
                 loss_mask=data.batch["response_mask"],
                 gamma=gamma,
                 lam=lam,
@@ -73,13 +98,71 @@ def compute_advantage(data: DataProto, adv_estimator, gamma=1.0, lam=1.0, num_re
         else:
             advantages, returns = core_algos.compute_gae_advantage_return(
                 token_level_rewards=data.batch["token_level_rewards"],
-                values=data.batch["values"],
+                values=values,
                 response_mask=data.batch["response_mask"],
                 gamma=gamma,
                 lam=lam,
             )
+        data.meta_info["pre_zero_seq_vf_explained_var"] = 1-torch.var(returns[:,-1]-data.batch["values"][:,-1])/torch.var(returns[:,-1])
+        
+        # 当 vf_explained_var < 0 时，将 values 设为组内序列score均值并重新计算 advantage
+        if zero_values_on_negative_vf_explained_var:
+            response_mask = data.batch["response_mask"]
+            valid_values = values[response_mask.bool()]
+            valid_returns = returns[response_mask.bool()]
+            return_diff_var = torch.var(valid_returns - valid_values)
+            return_var = torch.var(valid_returns)
+            vf_explained_var = (1.0 - return_diff_var / (return_var + 1e-5)).item()
+            pre_zero_vf_explained_var = vf_explained_var  # 记录置零前的值
+            
+            if vf_explained_var < 0:
+                values_zeroed = 1  # 标记本步进行了置零
+                # 计算组内序列score均值作为baseline
+                group_ids = data.non_tensor_batch["uid"]
+                token_level_rewards = data.batch["token_level_rewards"]
+                seq_scores = token_level_rewards.sum(dim=-1)  # (batch_size,)
+                
+                unique_ids = np.unique(group_ids)
+                gid_to_mean = {}
+                for gid in unique_ids:
+                    mask = group_ids == gid
+                    group_scores = seq_scores[torch.from_numpy(mask)]
+                    gid_to_mean[gid] = group_scores.mean().item()
+                
+                # 将values设为组内均值（广播到所有token位置）
+                sample_baselines = torch.tensor([gid_to_mean[gid] for gid in group_ids], device=values.device)
+                values = sample_baselines.unsqueeze(-1).expand_as(values) 
+                print(f"[INFO] vf_explained_var={vf_explained_var:.4f} < 0, setting values to group mean scores!")
+                # print(f"[INFO] vf_explained_var={vf_explained_var:.4f} < 0, zeroing values!")
+                # values = torch.zeros_like(values)
+                data.batch["values"] = values
+                if bi_level_gae:
+                    advantages, returns = core_algos.compute_bi_level_gae_advantage_return(
+                        token_level_rewards=data.batch["token_level_rewards"],
+                        values=values,
+                        loss_mask=data.batch["response_mask"],
+                        gamma=gamma,
+                        lam=lam,
+                        high_level_gamma=high_level_gamma,
+                    )
+                else:
+                    advantages, returns = core_algos.compute_gae_advantage_return(
+                        token_level_rewards=data.batch["token_level_rewards"],
+                        values=values,
+                        response_mask=data.batch["response_mask"],
+                        gamma=gamma,
+                        lam=lam,
+                    )
+        
         data.batch["advantages"] = advantages
         data.batch["returns"] = returns
+        data.meta_info["seq_vf_explained_var"] = 1-torch.var(data.batch["returns"][:,-1]-data.batch["values"][:,-1])/torch.var(data.batch["returns"][:,-1])
+           # 存储置零相关的 metrics 到 meta_info (仅 GAE 时)
+        if data.meta_info is None:
+            data.meta_info = {}
+        data.meta_info["values_zeroed"] = values_zeroed
+        if pre_zero_vf_explained_var is not None:
+            data.meta_info["pre_zero_vf_explained_var"] = pre_zero_vf_explained_var
     elif adv_estimator == AdvantageEstimator.GRPO:
         # TODO: test on more adv estimator type
         grpo_calculation_mask = data.batch["response_mask"]
@@ -363,6 +446,7 @@ class RayAgentTrainer(VerlRayPPOTrainer):
         )
 
         self.global_steps = 0
+        self.last_kl_clip_ratio = None  # 用于 auto_zero_values_by_kl_clip
 
         # load checkpoint before doing anything
         self._load_checkpoint()
@@ -402,6 +486,7 @@ class RayAgentTrainer(VerlRayPPOTrainer):
             with marked_timer("step", timing_raw):
                 # generate a batch
                 with marked_timer("gen", timing_raw):
+                    #生成一个batch的轨迹数据，batch是DataProto对象
                     batch = self.agent_proxy.rollout(batch, val=False)
                     batch, metrics = self.rollout_filter.filter(batch)
                     metrics.update({"train/" + key: value for key, value in batch.meta_info["metrics"].items()})
@@ -461,6 +546,8 @@ class RayAgentTrainer(VerlRayPPOTrainer):
                 if self.config.reward_model.launch_reward_fn_async:
                     future_reward = compute_reward_async.remote(batch, self.config, self.tokenizer)
                 else:
+                    #这里是batch作为输入，输出batchsize，length形状的reward张量
+                    #所以相当于token级别reward计算所需要的全部信息需要在batch中就能找到
                     reward_tensor, reward_extra_infos_dict = compute_reward(batch, self.reward_fn)
 
                 # recompute old_log_probs
@@ -471,8 +558,52 @@ class RayAgentTrainer(VerlRayPPOTrainer):
                     response_masks = batch.batch["response_mask"]
                     loss_agg_mode = self.config.actor_rollout_ref.actor.loss_agg_mode
                     entropy_agg = agg_loss(loss_mat=entropys, loss_mask=response_masks, loss_agg_mode=loss_agg_mode)
-                    old_log_prob_metrics = {"actor/entropy": entropy_agg.detach().item()}
+                    # old_log_prob_metrics = {"actor/entropy": entropy_agg.detach().item()}
+                    current_entropy = entropy_agg.detach().item()
+                    old_log_prob_metrics = {"actor/entropy": current_entropy}
                     metrics.update(old_log_prob_metrics)
+                    
+                    #选高熵比例的样本进行训练
+                    if self.config.actor_rollout_ref.actor.selective_token_training:
+                        base_ratio = self.config.actor_rollout_ref.actor.selective_token_ratio
+                        # 动态调整 selective_token_ratio：熵 < 0.1 时使用基准值的一半
+                        if current_entropy < 0.1:
+                            effective_ratio = base_ratio / 2
+                            print(f"[ENTROPY CTRL] entropy={current_entropy:.4f} < 0.1, using selective_token_ratio: {base_ratio} -> {effective_ratio}")
+                        else:
+                            effective_ratio = base_ratio
+                        batch.meta_info["selective_token_ratio"] = effective_ratio
+                        metrics["actor/selective_token_ratio"] = effective_ratio
+                        
+                        # 基于熵选择高不确定性 token 进行训练
+                        batch_size, seq_len = entropys.shape
+                        
+                        # 将无效位置的熵设为 -inf，确保不会被选中
+                        masked_entropy = entropys.clone()
+                        masked_entropy[~response_masks.bool()] = float('-inf')
+                        
+                        # 计算每个样本要选择的 token 数量
+                        valid_counts = response_masks.sum(dim=-1)  # (batch_size,)
+                        k_per_sample = (valid_counts * effective_ratio).long().clamp(min=1)
+                        
+                        # 创建新 mask
+                        new_mask = torch.zeros_like(response_masks)
+                        
+                        # 对每个样本选择熵最高的 k 个 token
+                        for i in range(batch_size):
+                            k = k_per_sample[i].item()
+                            if k > 0:
+                                _, top_indices = torch.topk(masked_entropy[i], k)
+                                new_mask[i, top_indices] = 1.0
+                        
+                        # 更新 response_mask
+                        batch.batch["response_mask"] = new_mask
+                        
+                        # 记录选择的 token 比例
+                        actual_ratio = new_mask.sum() / response_masks.sum()
+                        metrics["actor/selective_token_actual_ratio"] = actual_ratio.item()
+                        print(f"[SELECTIVE TOKEN] Selected {new_mask.sum().item():.0f}/{response_masks.sum().item():.0f} tokens (ratio={actual_ratio.item():.4f})")
+                    
                     old_log_prob.batch.pop("entropys")
                     batch = batch.union(old_log_prob)
 
@@ -485,6 +616,7 @@ class RayAgentTrainer(VerlRayPPOTrainer):
                 if self.use_reference_policy:
                     # compute reference log_prob
                     with marked_timer("ref", timing_raw, color="olive"):
+                        #是否actor和ref共用一个模型
                         if not self.ref_in_actor:
                             ref_log_prob = self.ref_policy_wg.compute_ref_log_prob(batch)
                         else:
@@ -494,11 +626,12 @@ class RayAgentTrainer(VerlRayPPOTrainer):
                         metrics.update({"rollout/ref_log_prob": avg_ref_log_prob})
 
                 # compute values
+                #状态值计算
                 if self.use_critic:
                     with marked_timer("values", timing_raw):
                         values = self.critic_wg.compute_values(batch)
                         batch = batch.union(values)
-
+                #优势值计算
                 with marked_timer("adv", timing_raw):
                     # we combine with rule-based rm
                     reward_extra_infos_dict: dict[str, list]
@@ -520,7 +653,24 @@ class RayAgentTrainer(VerlRayPPOTrainer):
                     # compute advantages, executed on the driver process
 
                     norm_adv_by_std_in_grpo = self.config.algorithm.get("norm_adv_by_std_in_grpo", True)  # GRPO adv normalization factor
-
+                    
+                    # 根据 kl/pg_clip_frac 动态决定是否开启 zero_values
+                    zero_values_flag = self.config.algorithm.zero_values_on_negative_vf_explained_var
+                    if self.config.algorithm.get("auto_zero_values_by_kl_clip", False) and self.last_kl_clip_ratio is not None:
+                        threshold = self.config.algorithm.get("auto_zero_values_threshold", 0.03)
+                        zero_values_flag = np.abs(self.last_kl_clip_ratio) < threshold
+                        metrics["critic/auto_zero_values_enabled"] = int(zero_values_flag)
+                        # metrics["critic/kl_clip_ratio"] = self.last_kl_clip_ratio
+                    
+                    # 根据 kl/pg_clip_frac 动态决定是否开启 var_softmax_weight
+                    var_softmax_weight_flag = self.config.algorithm.get("var_softmax_weight", False)
+                    if self.config.algorithm.get("auto_zero_values_by_kl_clip", False) and self.last_kl_clip_ratio is not None:
+                        threshold = self.config.algorithm.get("auto_zero_values_threshold", 0.03)
+                        var_softmax_weight_flag = np.abs(self.last_kl_clip_ratio) < threshold
+                        metrics["actor/auto_var_softmax_weight_enabled"] = int(var_softmax_weight_flag)
+                    elif self.last_kl_clip_ratio is None:
+                        var_softmax_weight_flag = False
+                    #这个函数会依据ppo还是grpo分支成两种逻辑
                     batch = compute_advantage(
                         batch,
                         adv_estimator=self.config.algorithm.adv_estimator,
@@ -531,15 +681,84 @@ class RayAgentTrainer(VerlRayPPOTrainer):
                         multi_turn=True,
                         high_level_gamma=self.config.algorithm.high_level_gamma,
                         bi_level_gae=self.config.algorithm.bi_level_gae,
+                        zero_values_on_negative_vf_explained_var=zero_values_flag,
                     )
-
+                    ##group_adv_discount
+                    if self.config.algorithm.enable_group_adv_discount:
+                        group_ids = batch.non_tensor_batch["group_ids"]
+                        seq_scores = batch.batch["token_level_scores"].sum(dim=-1)
+                        unique_ids = np.unique(group_ids)
+                        gid_to_coef = {}
+                        k_param = self.config.algorithm.group_adv_discount_k
+                        for gid in unique_ids:
+                            mask = group_ids == gid
+                            mask_tensor = torch.from_numpy(mask).to(seq_scores.device)
+                            group_scores = seq_scores[mask_tensor]
+                            group_mean = group_scores.mean()
+                            n_pos = (group_scores >= group_mean).sum().item()
+                            N = group_scores.size(0)
+                            assert N== self.config.es_manager.train.group_size
+                            gid_to_coef[gid] = group_adv_discount(N, n_pos, k_param)
+                        coef_tensor = torch.tensor(
+                            [gid_to_coef[gid] for gid in group_ids],
+                            device=batch.batch["advantages"].device,
+                            dtype=batch.batch["advantages"].dtype,
+                        )
+                        batch.batch["advantages"] = batch.batch["advantages"] * coef_tensor.unsqueeze(-1)
+                    
+                    # 记录 values 置零相关的 metrics
+                    if "values_zeroed" in batch.meta_info:
+                        metrics["critic/values_zeroed"] = batch.meta_info["values_zeroed"]
+                    if "pre_zero_vf_explained_var" in batch.meta_info:
+                        metrics["critic/pre_zero_vf_explained_var"] = batch.meta_info["pre_zero_vf_explained_var"]
+                    if "seq_vf_explained_var" in batch.meta_info:
+                        metrics["critic/seq_vf_explained_var"] = batch.meta_info["seq_vf_explained_var"]
+                    if "pre_zero_seq_vf_explained_var" in batch.meta_info:
+                        metrics["critic/pre_zero_seq_vf_explained_var"] = batch.meta_info["pre_zero_seq_vf_explained_var"]
                 ##### A very different setting, just here for testing: Can I normalize the advantages to have a mean of 0?
                 if self.config.algorithm.adv_estimator == AdvantageEstimator.GRPO and self.config.grpo_advantage_length_weight:
                     response_mask = batch.batch["response_mask"]
+                    #注意这里GRPO的话已经把reward在token级别sum然后在轨迹间zscore最后再铺到token上
                     advantages = batch.batch["advantages"]
-                    response_relative_lengths = (torch.sum(response_mask, dim=-1) + 1e-6) / torch.sum(response_mask, dim=-1).float().mean()
-                    advantages = advantages / response_relative_lengths.unsqueeze(-1) 
+                    # response_mask: (batch_size, seq_len)
+                    # advantages: (batch_size, seq_len)
+                    # 首先计算每个样本响应长度与均值的比例
+                    response_relative_lengths = (torch.sum(response_mask, dim=-1) + 1e-6) / torch.sum(response_mask, dim=-1).float().mean()  # (batch_size,)
+                    # 将 advantages 按照响应长度归一化，每一行除以该样本的长度比例
+                    # response_relative_lengths.unsqueeze(-1): (batch_size, 1)
+                    advantages = advantages / response_relative_lengths.unsqueeze(-1)
                     batch.batch["advantages"] = advantages
+
+                # 按组reward variance softmax加权
+                if var_softmax_weight_flag:
+                    group_ids = batch.non_tensor_batch["uid"]
+                    token_level_rewards = batch.batch["token_level_rewards"]
+                    seq_rewards = token_level_rewards.sum(dim=-1)  # (batch_size,)
+                    
+                    # 计算每组的variance
+                    unique_ids = np.unique(group_ids)
+                    group_vars = {}
+                    for gid in unique_ids:
+                        mask = group_ids == gid
+                        group_rewards = seq_rewards[torch.from_numpy(mask)]
+                        group_vars[gid] = torch.var(group_rewards).item() if group_rewards.numel() > 1 else 0.0
+                    
+                    # 将组variance转为tensor并过softmax
+                    var_values = torch.tensor([group_vars[gid] for gid in unique_ids], device=seq_rewards.device)
+                    temperature = self.config.algorithm.get("var_softmax_temperature", 1.0)
+                    var_softmax = torch.softmax(var_values / temperature, dim=0)
+                    gid_to_weight = {gid: var_softmax[i].item() for i, gid in enumerate(unique_ids)}
+                    
+                    # 广播到样本级别
+                    sample_weights = torch.tensor([gid_to_weight[gid] for gid in group_ids], device=seq_rewards.device)
+                    sample_weights = sample_weights * len(unique_ids)  # 归一化使均值为1
+                    
+                    # 应用权重到advantages
+                    batch.batch["advantages"] = batch.batch["advantages"] * sample_weights.unsqueeze(-1)
+                    
+                    metrics["actor/var_weight_max"] = sample_weights.max().item()
+                    metrics["actor/var_weight_min"] = sample_weights.min().item()
+                    metrics["actor/group_var_mean"] = var_values.mean().item()
 
                 # update critic
                 if self.use_critic:
@@ -556,22 +775,29 @@ class RayAgentTrainer(VerlRayPPOTrainer):
                         actor_output = self.actor_rollout_wg.update_actor(batch)
                     actor_output_metrics = reduce_metrics(actor_output.meta_info["metrics"])
                     metrics.update(actor_output_metrics)
+                    
+                    # 保存 kl/pg_clip_frac 比值供下一步使用
+                    if self.config.algorithm.get("auto_zero_values_by_kl_clip", False):
+                        ppo_kl = actor_output_metrics.get("actor/ppo_kl", 0)
+                        pg_clipfrac = actor_output_metrics.get("actor/pg_clipfrac", 1e-8)
+                        self.last_kl_clip_ratio = ppo_kl 
 
                 # Log rollout generations if enabled
-                rollout_data_dir = self.config.trainer.get("rollout_data_dir", None)
-                if rollout_data_dir:
-                    with marked_timer("dump_rollout_generations", timing_raw):
-                        print(batch.batch.keys())
-                        inputs = self.tokenizer.batch_decode(batch.batch["prompts"], skip_special_tokens=True)
-                        outputs = self.tokenizer.batch_decode(batch.batch["responses"], skip_special_tokens=True)
-                        scores = batch.batch["token_level_scores"].sum(-1).cpu().tolist()
-                        self._dump_generations(
-                            inputs=inputs,
-                            outputs=outputs,
-                            scores=scores,
-                            reward_extra_infos_dict=reward_extra_infos_dict,
-                            dump_path=rollout_data_dir,
-                        )
+                # rollout_data_dir = self.config.trainer.get("rollout_data_dir", None)
+                # rollout_data_save_freq = self.config.trainer.get("rollout_data_save_freq", 10)
+                # if rollout_data_dir and (self.global_steps % rollout_data_save_freq == 0):
+                #     with marked_timer("dump_rollout_generations", timing_raw):
+                #         # input_ids 包含完整的 prompt + response，这里直接解码整个序列
+                #         inputs = self.tokenizer.batch_decode(batch.batch["input_ids"], skip_special_tokens=True)
+                #         outputs = self.tokenizer.batch_decode(batch.batch["responses"], skip_special_tokens=True)
+                #         scores = batch.batch["token_level_scores"].sum(-1).cpu().tolist()
+                #         self._dump_generations(
+                #             inputs=inputs,
+                #             outputs=outputs,
+                #             scores=scores,
+                #             reward_extra_infos_dict=reward_extra_infos_dict,
+                #             dump_path=rollout_data_dir,
+                #         )
 
                 # validate
                 if self.val_reward_fn is not None and self.config.trainer.test_freq > 0 and (is_last_step or self.global_steps % self.config.trainer.test_freq == 0):
@@ -584,6 +810,14 @@ class RayAgentTrainer(VerlRayPPOTrainer):
                 if self.config.trainer.save_freq > 0 and (is_last_step or self.global_steps % self.config.trainer.save_freq == 0):
                     with marked_timer("save_checkpoint", timing_raw):
                         self._save_checkpoint()
+
+                # # Save batch every 10 steps
+                # if self.global_steps % 10 == 0:
+                batch_save_dir = os.path.join("/home/pancj/RAGEN2", "batch_snapshots")
+                os.makedirs(batch_save_dir, exist_ok=True)
+                batch_save_path = os.path.join(batch_save_dir, f"batch_step_{self.global_steps}.pt")
+                torch.save(batch, batch_save_path)
+                print(f"Saved batch snapshot to {batch_save_path}")
 
             # collect metrics
             metrics.update(compute_data_metrics(batch=batch, use_critic=self.use_critic))

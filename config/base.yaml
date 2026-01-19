@@ -27,6 +27,9 @@ actor_rollout_ref:
     lora_alpha: ${lora.alpha}
     target_modules: ${lora.target_modules}
   actor:
+    ppo_epochs: 1
+    selective_token_training: False #选择高不确定性token进行训练
+    selective_token_ratio: 0.2
     ppo_mini_batch_size: ${ppo_mini_batch_size}  # by default, ppo_mini_batch_size = train_batch_size / 4
     ppo_micro_batch_size_per_gpu: ${micro_batch_size_per_gpu} # following micro_batch_size_per_gpu
     use_ref: True
@@ -49,7 +52,7 @@ actor_rollout_ref:
     max_model_len: 3600
     prompt_length: 1 # useless. Just put it here
     response_length: 400 # single-turn response length
-    gpu_memory_utilization: 0.5
+    gpu_memory_utilization: 0.45
     max_num_batched_tokens: 8192 # set only when enable_chunked_prefill is true
     temperature: 1
     rollout_filter_ratio: 0.25
@@ -84,6 +87,14 @@ algorithm:
   high_level_gamma: 0.95
   adv_estimator: gae
   bi_level_gae: False
+  zero_values_on_negative_vf_explained_var: False  # 当 vf_explained_var < 0 时将 values 置零并重新计算 advantage
+  auto_zero_values_by_kl_clip: False  # 根据 kl/pg_clip_frac 自动决定是否开启 zero_values
+  auto_zero_values_threshold: 0.003  # kl/pg_clip_frac > threshold 时开启
+  var_softmax_weight: False  # 按组reward variance softmax加权梯度
+  var_softmax_temperature: 1.0  # var softmax温度
+  ##group_adv_discount
+  enable_group_adv_discount: False
+  group_adv_discount_k: 1
   kl_penalty: kl  # how to estimate kl divergence
   kl_ctrl:
     type: fixed
@@ -93,7 +104,7 @@ trainer:
   project_name: ragen_latest
   experiment_name: test
   local_log_dir: "results/"
-  save_freq: 100
+  save_freq: -1
   total_training_steps: 200
   validation_steps: 1 # validation instances = validation_steps * val_env_groups * group_size
   val_before_train: True

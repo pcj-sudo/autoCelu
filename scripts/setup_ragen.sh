@@ -42,16 +42,16 @@ main() {
     
     # Create and activate conda environment
     # if not exists, create it
-    if ! conda env list | grep -q "ragen"; then
-        print_step "Creating conda environment 'ragen' with Python 3.12..."
-        conda create -n ragen python=3.12 -y
+    if ! conda env list | grep -q "ragen2"; then
+        print_step "Creating conda environment 'ragen2' with Python 3.12..."
+        conda create -n ragen2 python=3.12 -y
     else
-        print_step "Conda environment 'ragen' already exists"
+        print_step "Conda environment 'ragen2' already exists"
     fi
     
     # Need to source conda for script environment
     eval "$(conda shell.bash hook)"
-    conda activate ragen
+    conda activate ragen2
 
     # Install package in editable mode
     print_step "setting up verl..."
@@ -62,7 +62,7 @@ main() {
     cd ..
     
     # Install package in editable mode
-    print_step "Installing ragen package..."
+    print_step "Installing ragen2 package..."
     pip install -e .
     
     # Install PyTorch with CUDA if available
@@ -108,7 +108,7 @@ main() {
     python scripts/download_data.py
 
     echo -e "${GREEN}Installation completed successfully!${NC}"
-    echo "To activate the environment, run: conda activate ragen"
+    echo "To activate the environment, run: conda activate ragen2"
     
     # export CMAKE_POLICY_VERSION_MINIMUM=3.5 && pip install alfworld[full]
     # alfworld-download
@@ -116,8 +116,8 @@ main() {
     # installing webshop
     print_step "Installing webshop dependencies..."
     conda install -c pytorch faiss-cpu -y
-    sudo apt update
-    sudo apt install default-jdk -y
+    # sudo apt update
+    # sudo apt install default-jdk -y
     conda install -c conda-forge openjdk=21 maven -y
 
     # Install remaining requirements
@@ -132,13 +132,13 @@ main() {
     print_step "Downloading data..."
     python scripts/download_data.py
 
-    # Optional: download full data set
-    print_step "Downloading full data set..."
-    conda install conda-forge::gdown
+    # Optional: download full data set (may fail due to Google Drive quota limits)
+    print_step "Downloading full data set (optional, will continue if download fails)..."
+    conda install conda-forge::gdown -y
     mkdir -p external/webshop-minimal/webshop_minimal/data/full
     cd external/webshop-minimal/webshop_minimal/data/full
-    gdown https://drive.google.com/uc?id=1A2whVgOO0euk5O13n2iYDM0bQRkkRduB # items_shuffle
-    gdown https://drive.google.com/uc?id=1s2j6NgHljiZzQNL3veZaAiyW_qDEgBNi # items_ins_v2
+    gdown https://drive.google.com/uc?id=1A2whVgOO0euk5O13n2iYDM0bQRkkRduB || echo "Warning: Failed to download items_shuffle, please download manually"
+    gdown https://drive.google.com/uc?id=1s2j6NgHljiZzQNL3veZaAiyW_qDEgBNi || echo "Warning: Failed to download items_ins_v2, please download manually"
     cd ../../../../..
 
     echo -e "${GREEN}Installation completed successfully!${NC}"

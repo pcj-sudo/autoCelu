@@ -237,6 +237,7 @@ class DataParallelPPOCritic(BasePPOCritic):
                     response_mask = data["response_mask"]
                     # eos_mask = attention_mask[:, -response_length - 1:-1]
 
+                    # 前向传播计算当前 critic 网络对每个 token 的价值预测 (value predictions)
                     vpreds = self._forward_micro_batch(data)
 
                     # assert not torch.any(torch.isnan(vpreds)).item()
