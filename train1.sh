@@ -9,61 +9,46 @@ USE_GRPO="algorithm.adv_estimator=grpo"
 USE_PPO="algorithm.adv_estimator=gae" # by default.
 USE_BASE="algorithm.kl_ctrl.kl_coef=0.001 actor_rollout_ref.actor.kl_loss_coef=0.001 actor_rollout_ref.actor.clip_ratio_high=0.2 actor_rollout_ref.rollout.rollout_filter_ratio=1"
 
-
-# python train.py --config-name _3_frozen_lake system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-#     trainer.experiment_name=sokoban-Celu-nonclip \
+#baseline
+# python train.py --config-name _3_frozen_lake system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
+#     trainer.experiment_name=sokoban-7b-baseline \
 #     trainer.rollout_data_dir="results/rollout_logs" \
-#     actor_rollout_ref.actor.selective_token_training=true \
-#     algorithm.zero_values_on_negative_vf_explained_var=true \
-#     actor_rollout_ref.actor.selective_token_ratio=1 \
-#     critic.cliprange_value=1e6 \
 #     micro_batch_size_per_gpu=1 \
 #     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
-#     agent_proxy.reward_normalization.method="mean_std"
 #先测下reward正则化基础效果
 # python train.py --config-name _3_frozen_lake system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-#     trainer.experiment_name=sokoban-Celu-nonclip \
+#     trainer.experiment_name=sokoban-mean_std \
 #     trainer.rollout_data_dir="results/rollout_logs" \
 #     micro_batch_size_per_gpu=1 \
 #     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
 #     agent_proxy.reward_normalization.method="mean_std"
 #加CeLU
-# python train.py --config-name _3_frozen_lake system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-#     trainer.experiment_name=sokoban-Celu-stdR \
+# python train.py --config-name _3_frozen_lake system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
+#     trainer.experiment_name=sokoban-7b-baseline-Celu-stdR \
 #     trainer.rollout_data_dir="results/rollout_logs" \
 #     algorithm.zero_values_on_negative_vf_explained_var=true \
 #     micro_batch_size_per_gpu=1 \
 #     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
 #     agent_proxy.reward_normalization.method="mean_std"
 #去掉critic clip
-# python train.py --config-name _3_frozen_lake system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-#     trainer.experiment_name=frozen_lake-Celu-nonclip \
+# python train.py --config-name _3_frozen_lake system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=4 \
+#     trainer.experiment_name=frozen_lake-7b-baseline-Celu-nonclip \
 #     trainer.rollout_data_dir="results/rollout_logs" \
 #     algorithm.zero_values_on_negative_vf_explained_var=true \
 #     critic.cliprange_value=1e6 \
 #     micro_batch_size_per_gpu=1 \
 #     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
 #     agent_proxy.reward_normalization.method="mean_std"
 #筛选token
 #sokoban
 # python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-#     trainer.experiment_name=sokoban-Celu-0.5toekn \
+#     trainer.experiment_name=sokoban-7b-baseline-Celu-0.5toekn \
 #     trainer.rollout_data_dir="results/rollout_logs" \
 #     actor_rollout_ref.actor.selective_token_training=true \
 #     algorithm.zero_values_on_negative_vf_explained_var=true \
 #     actor_rollout_ref.actor.selective_token_ratio=1 \
 #     micro_batch_size_per_gpu=1 \
 #     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
 #     agent_proxy.reward_normalization.method="mean_std"
 
 #sokoban
@@ -72,80 +57,64 @@ USE_BASE="algorithm.kl_ctrl.kl_coef=0.001 actor_rollout_ref.actor.kl_loss_coef=0
 #     trainer.rollout_data_dir="results/rollout_logs" \
 #     micro_batch_size_per_gpu=1 \
 #     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
 #只加var_softmax_weight
-# python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-#     trainer.experiment_name=sokoban-varweighted \
-#     trainer.rollout_data_dir="results/rollout_logs" \
-#     micro_batch_size_per_gpu=1 \
-#     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
-#     algorithm.var_softmax_weight=true \
+python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
+    trainer.experiment_name=sokoban-7b-baseline-varweighted \
+    trainer.rollout_data_dir="results/rollout_logs" \
+    micro_batch_size_per_gpu=1 \
+    ppo_mini_batch_size=8 \
+    algorithm.var_softmax_weight=true \
 #var_softmax_weight不直接筛选
-# python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-#     trainer.experiment_name=sokoban-filter_ratio0.25 \
-#     trainer.rollout_data_dir="results/rollout_logs" \
-#     micro_batch_size_per_gpu=1 \
-#     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
-#     actor_rollout_ref.rollout.rollout_filter_ratio=0.25 \
-#     algorithm.var_softmax_weight=true \
+python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
+    trainer.experiment_name=sokoban-7b-baseline-filter_ratio0.25 \
+    trainer.rollout_data_dir="results/rollout_logs" \
+    micro_batch_size_per_gpu=1 \
+    ppo_mini_batch_size=8 \
+    actor_rollout_ref.rollout.rollout_filter_ratio=0.25 \
+    algorithm.var_softmax_weight=true \
 #加CELU和var_softmax_weight和挑toekn
-# python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-#     trainer.experiment_name=sokoban-Celu-0.5toekn-varweighted \
-#     trainer.rollout_data_dir="results/rollout_logs" \
-#     actor_rollout_ref.actor.selective_token_training=true \
-#     algorithm.zero_values_on_negative_vf_explained_var=true \
-#     actor_rollout_ref.actor.selective_token_ratio=1 \
-#     micro_batch_size_per_gpu=1 \
-#     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
-#     algorithm.var_softmax_weight=true \
+python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
+    trainer.experiment_name=sokoban-7b-baseline-Celu-0.5toekn-varweighted \
+    trainer.rollout_data_dir="results/rollout_logs" \
+    actor_rollout_ref.actor.selective_token_training=true \
+    algorithm.zero_values_on_negative_vf_explained_var=true \
+    actor_rollout_ref.actor.selective_token_ratio=1 \
+    micro_batch_size_per_gpu=1 \
+    ppo_mini_batch_size=8 \
+    algorithm.var_softmax_weight=true \
 #纯CELU
-# python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-#     trainer.experiment_name=sokoban-Celu \
-#     trainer.rollout_data_dir="results/rollout_logs" \
-#     algorithm.zero_values_on_negative_vf_explained_var=true \
-#     micro_batch_size_per_gpu=1 \
-#     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
+python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
+    trainer.experiment_name=sokoban-7b-baseline-Celu \
+    trainer.rollout_data_dir="results/rollout_logs" \
+    algorithm.zero_values_on_negative_vf_explained_var=true \
+    micro_batch_size_per_gpu=1 \
+    ppo_mini_batch_size=8 \
 #动态CELU
-# python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-#     trainer.experiment_name=sokoban-autoCelu \
-#     trainer.rollout_data_dir="results/rollout_logs" \
-#     algorithm.zero_values_on_negative_vf_explained_var=true \
-#     algorithm.auto_zero_values_by_kl_clip=true \
-#     algorithm.auto_zero_values_threshold=0.003 \
-#     micro_batch_size_per_gpu=1 \
-#     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
+python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
+    trainer.experiment_name=sokoban-7b-baseline-autoCelu \
+    trainer.rollout_data_dir="results/rollout_logs" \
+    algorithm.zero_values_on_negative_vf_explained_var=true \
+    algorithm.auto_zero_values_by_kl_clip=true \
+    algorithm.auto_zero_values_threshold=0.003 \
+    micro_batch_size_per_gpu=1 \
+    ppo_mini_batch_size=8 \
 #动态CELU+动态weighted var
-# python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-#     trainer.experiment_name=sokoban-autoCelu-autoVarweighted \
-#     trainer.rollout_data_dir="results/rollout_logs" \
-#     algorithm.zero_values_on_negative_vf_explained_var=true \
-#     algorithm.auto_zero_values_by_kl_clip=true \
-#     algorithm.auto_zero_values_threshold=0.003 \
-#     micro_batch_size_per_gpu=1 \
-#     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
-#     algorithm.var_softmax_weight=true \
+python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
+    trainer.experiment_name=sokoban-7b-baseline-autoCelu-autoVarweighted \
+    trainer.rollout_data_dir="results/rollout_logs" \
+    algorithm.zero_values_on_negative_vf_explained_var=true \
+    algorithm.auto_zero_values_by_kl_clip=true \
+    algorithm.auto_zero_values_threshold=0.003 \
+    micro_batch_size_per_gpu=1 \
+    ppo_mini_batch_size=8 \
+    algorithm.var_softmax_weight=true \
 #0.5weighted
-# python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-#     trainer.experiment_name=sokoban-varweighted \
-#     trainer.rollout_data_dir="results/rollout_logs" \
-#     micro_batch_size_per_gpu=1 \
-#     ppo_mini_batch_size=8 \
-#     actor_rollout_ref.rollout.max_model_len=2048 \
-#     actor_rollout_ref.rollout.response_length=128 \
-#     algorithm.var_softmax_weight=true \
+python train.py --config-name _2_sokoban system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
+    trainer.experiment_name=sokoban-7b-baseline-varweighted \
+    trainer.rollout_data_dir="results/rollout_logs" \
+    micro_batch_size_per_gpu=1 \
+    ppo_mini_batch_size=8 \
+    algorithm.var_softmax_weight=true \
 
 #frozen lake
 #动态CELU
@@ -178,18 +147,18 @@ USE_BASE="algorithm.kl_ctrl.kl_coef=0.001 actor_rollout_ref.actor.kl_loss_coef=0
 #     actor_rollout_ref.rollout.response_length=128 \
 #     algorithm.kl_ctrl.kl_coef=0.001 \
 #     actor_rollout_ref.actor.kl_loss_coef=0.001
-python train.py --config-name _6_webshop system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
-    trainer.experiment_name=webshop-Celu-kl@0.05-entropy@0.02 \
-    trainer.rollout_data_dir="results/rollout_logs" \
-    algorithm.zero_values_on_negative_vf_explained_var=true \
-    algorithm.auto_zero_values_by_kl_clip=true \
-    algorithm.auto_zero_values_threshold=300000000 \
-    micro_batch_size_per_gpu=1 \
-    ppo_mini_batch_size=8 \
-    actor_rollout_ref.rollout.response_length=128 \
-    algorithm.kl_ctrl.kl_coef=0.05 \
-    actor_rollout_ref.actor.kl_loss_coef=0.05 \
-    actor_rollout_ref.actor.entropy_coeff=0.02 
+# python train.py --config-name _6_webshop system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
+#     trainer.experiment_name=webshop-Celu-kl@0.05-entropy@0.02 \
+#     trainer.rollout_data_dir="results/rollout_logs" \
+#     algorithm.zero_values_on_negative_vf_explained_var=true \
+#     algorithm.auto_zero_values_by_kl_clip=true \
+#     algorithm.auto_zero_values_threshold=300000000 \
+#     micro_batch_size_per_gpu=1 \
+#     ppo_mini_batch_size=8 \
+#     actor_rollout_ref.rollout.response_length=128 \
+#     algorithm.kl_ctrl.kl_coef=0.05 \
+#     actor_rollout_ref.actor.kl_loss_coef=0.05 \
+#     actor_rollout_ref.actor.entropy_coeff=0.02 
 # python train.py --config-name _6_webshop system.CUDA_VISIBLE_DEVICES=\"0,1,2,3\" trainer.n_gpus_per_node=4 \
 #     trainer.experiment_name=webshop \
 #     trainer.rollout_data_dir="results/rollout_logs" \

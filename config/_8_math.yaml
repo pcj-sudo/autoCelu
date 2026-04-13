@@ -1,0 +1,29 @@
+defaults:
+  - base
+
+agent_proxy:
+  max_turn: 3
+  max_actions_per_turn: 1
+
+# actor_rollout_ref:
+#   actor:
+#     lora_rank: 32
+#     entropy_coeff: 0.0001
+#   rollout:
+#     max_model_len: 12288
+#     response_length: 8192
+#     val_kwargs:
+#       do_sample: True
+#       temperature: 1
+
+es_manager:
+  train:
+    # env_groups: 32
+    # group_size: 8
+    env_configs:
+      tags: ["DapoMath"]
+  val:
+    env_groups: 32
+    group_size: 16
+    env_configs:
+      tags: ["DapoMath"]

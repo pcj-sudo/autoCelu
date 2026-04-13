@@ -155,6 +155,31 @@ custom_envs:
     max_tokens: 100
     env_config: null
 
+  DapoMath:
+    env_type: math
+    max_actions_per_traj: 1
+    env_instruction: "You are solving Math competition problems. Think step by step and provide the final numerical answer."
+    max_tokens: 200
+    parallel_friendly: false
+    max_workers: 32
+    env_config:
+      train_path: "data/math/dapo_math_17k.jsonl"
+      test_path: "data/math/aime25_test_30.jsonl"
+      split: "train"
+
+  # DapoMathTest:
+  #   env_type: math
+  #   max_actions_per_traj: 1
+  #   env_instruction: "You are solving Math competition problems. Think step by step and provide the final numerical answer."
+  #   max_tokens: 200
+  #   parallel_friendly: false
+  #   max_workers: 32
+  #   env_config:
+  #     train_path: "/gpfs/users/panchengjun/NexEvo/data/math/dapo-math-17k/dapo-math-17k.parquet"
+  #     test_path: "data/math/aime25_test_30.jsonl"
+  #     # test_path: "data/math/dapo_math_val_60.jsonl"
+  #     split: "test"
+
   WebShop:
     env_type: webshop
     max_actions_per_traj: 9

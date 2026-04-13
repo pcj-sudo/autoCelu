@@ -1,0 +1,37 @@
+defaults:
+  - base
+
+agent_proxy:
+  # 1 = 每题只答一轮（错则无第二次生成）；>1 时答错可多轮重试
+  max_turn: 1
+  max_actions_per_turn: 1
+
+actor_rollout_ref:
+  actor:
+    lora_rank: 32
+    entropy_coeff: 0.0001
+  rollout:
+    # 长输出时 actor 的 log_prob/entropy 极吃显存；仍 OOM 可改为 4096 并同步降低 max_model_len / max_num_batched_tokens
+    max_model_len: 12288
+    # chunked prefill 开启时 vLLM 要求 max_num_batched_tokens >= max_model_len（见 verl vllm_rollout_spmd）
+    max_num_batched_tokens: 12288
+    response_length: 8192
+    val_kwargs:
+      do_sample: True
+      temperature: 1
+
+es_manager:
+  # 与 base.yaml 默认 -0.1 不同：无效/空解析时不再额外扣 0.1（仅数学实验）
+  format_penalty: 0
+  train:
+    env_groups: 32
+    group_size: 8
+    env_configs:
+      tags: ["DapoMath"]
+      n_groups: [32]  # must sum to env_groups (base.yaml default [8] would mismatch)
+  val:
+    env_groups: 30
+    group_size: 16
+    env_configs:
+      tags: ["DapoMathTest"]
+      n_groups: [30]

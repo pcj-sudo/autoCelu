@@ -115,5 +115,12 @@ tests/e2e/toy_examples/deepspeed/synchronous/output.txt
 # vim
 *.swp
 
+# Local experiment artifacts (rollout traces, offline wandb, scratch)
+logs/
+traces/
+tracesS/
+outputs_pancj/
+wandb2/
+trash/
 
 log/

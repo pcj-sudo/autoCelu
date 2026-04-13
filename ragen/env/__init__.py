@@ -10,6 +10,8 @@ from .frozen_lake.config import FrozenLakeEnvConfig
 from .frozen_lake.env import FrozenLakeEnv
 from .metamathqa.env import MetaMathQAEnv
 from .metamathqa.config import MetaMathQAEnvConfig
+from .math.env import MathEnv
+from .math.config import MathEnvConfig
 from .lean.config import LeanEnvConfig
 from .lean.env import LeanEnv
 
@@ -21,6 +23,7 @@ REGISTERED_ENVS = {
     'frozen_lake': FrozenLakeEnv,
     # 'alfworld': AlfredTXTEnv,
     'metamathqa': MetaMathQAEnv,
+    'math': MathEnv,
     'lean': LeanEnv,
 }
 
@@ -31,6 +34,7 @@ REGISTERED_ENV_CONFIGS = {
     'frozen_lake': FrozenLakeEnvConfig,
     # 'alfworld': AlfredEnvConfig,
     'metamathqa': MetaMathQAEnvConfig,
+    'math': MathEnvConfig,
     'lean': LeanEnvConfig,
 }
 

@@ -38,7 +38,15 @@ class GenerationsLogger:
 
     def log_generations_to_wandb(self, samples, step, _type='val'):
         """Log samples to wandb as a table"""
+        import os
+        import warnings
+
         import wandb
+
+        # Table logging can trigger artifact upload + API verification; skip in offline mode to avoid
+        # AuthenticationError when no network / token check (see wandb Table -> _log_table_artifact).
+        if os.environ.get("WANDB_MODE", "").lower() == "offline":
+            return
 
         # Create column names for all samples
         columns = ["step"] + sum([[f"input_{i+1}", f"output_{i+1}", f"score_{i+1}"] for i in range(len(samples))], [])
@@ -60,7 +68,10 @@ class GenerationsLogger:
         new_table.add_data(*row_data)
 
         # Update reference and log
-        wandb.log({f"{_type}/generations": new_table}, step=step)
+        try:
+            wandb.log({f"{_type}/generations": new_table}, step=step)
+        except Exception as e:
+            warnings.warn(f"Skipping wandb generations table log: {e}", UserWarning)
         self.table = new_table
 
     def log_generations_to_swanlab(self, samples, step, _type='val'):

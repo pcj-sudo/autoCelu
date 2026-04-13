@@ -1,0 +1,1 @@
+kubectl exec -it job-bd96c3092062-20260413115649-master-0 -n qiji -- /bin/bash

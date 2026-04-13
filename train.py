@@ -164,8 +164,8 @@ def run_ppo(config) -> None:
     print(f"CUDA_VISIBLE_DEVICES: {os.environ['CUDA_VISIBLE_DEVICES']}")
     os.environ["ENSURE_CUDA_VISIBLE_DEVICES"] = os.environ.get('CUDA_VISIBLE_DEVICES', '')
     
-    # Set Ray temporary directory to avoid permission issues
-    ray_tmpdir = os.path.expanduser("~/tmp")
+    # Set Ray temporary directory - prefer env var, fallback to ~/tmp
+    ray_tmpdir = os.environ.get("RAY_TMPDIR", os.path.expanduser("~/tmp"))
     os.makedirs(ray_tmpdir, exist_ok=True)
     os.environ["RAY_TMPDIR"] = ray_tmpdir
     print(f"RAY_TMPDIR: {ray_tmpdir}")
