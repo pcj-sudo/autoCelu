@@ -12,4 +12,5 @@ python train.py --config-name _3_frozen_lake \
     algorithm.zero_values_on_negative_vf_explained_var=true \
     algorithm.zero_values_vf_explained_var_threshold=1 \
     algorithm.zero_values_mean_type=token_mean \
+    trainer.total_training_steps=200 \
     trainer.project_name=evpo_batchmean_mode

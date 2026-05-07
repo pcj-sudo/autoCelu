@@ -10,6 +10,6 @@ python train.py --config-name _3_frozen_lake \
     model_path="Qwen/Qwen2.5-3B-Instruct" \
     actor_rollout_ref.rollout.rollout_filter_ratio=1 \
     algorithm.ev_loo_return_value_blend=true \
-    algorithm.zero_values_exclude_self_from_mean=true \
     algorithm.zero_values_mean_type=token_mean \
+    trainer.total_training_steps=200 \
     trainer.project_name=evpo_main

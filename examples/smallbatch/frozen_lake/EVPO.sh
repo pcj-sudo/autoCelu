@@ -12,4 +12,5 @@ python train.py --config-name _3_frozen_lake \
     algorithm.zero_values_on_negative_vf_explained_var=true \
     algorithm.zero_values_mean_type=token_mean \
     es_manager.train.group_size=8 \
+    trainer.total_training_steps=200 \
     trainer.project_name=evpo_smallbatch

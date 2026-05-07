@@ -7,7 +7,7 @@ setup(
     version='0.1',
     package_dir={'': '.'},
     packages=find_packages(include=['ragen']),
-    author='RAGEN Team',
+    author='Anonymous',
     author_email='',
     acknowledgements='',
     description='',

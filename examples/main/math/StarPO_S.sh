@@ -14,7 +14,6 @@ python train.py --config-name _8_math \
     actor_rollout_ref.rollout.free_cache_engine=False \
     actor_rollout_ref.rollout.enforce_eager=True \
     actor_rollout_ref.rollout.layered_summon=True \
-    actor_rollout_ref.rollout.rollout_filter_ratio=1 \
     algorithm.use_kl_in_reward=False \
     grpo_advantage_length_weight=True \
     actor_rollout_ref.actor.ppo_epochs=1 \
@@ -23,8 +22,6 @@ python train.py --config-name _8_math \
     actor_rollout_ref.actor.entropy_coeff=1e-4 \
     actor_rollout_ref.actor.loss_agg_mode=token-mean \
     actor_rollout_ref.actor.optim.lr=2e-6 \
-    actor_rollout_ref.actor.clip_ratio_low=0.2 \
-    actor_rollout_ref.actor.clip_ratio_high=0.2 \
     agent_proxy.max_turn=1 \
     trainer.total_training_steps=200 \
     trainer.project_name=evpo_main

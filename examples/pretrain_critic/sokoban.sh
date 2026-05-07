@@ -59,7 +59,7 @@ python train.py --config-name _2_sokoban \
     actor_rollout_ref.actor.optim.lr=0.000004 \
     critic.optim.lr=0.00001 \
     "actor_rollout_ref.actor.checkpoint.load_contents=[model]" \
-    trainer.total_training_steps=500 \
+    trainer.total_training_steps=400 \
     trainer.save_freq=-1 \
     trainer.resume_mode=auto \
     trainer.project_name=${PHASE2_PROJECT}

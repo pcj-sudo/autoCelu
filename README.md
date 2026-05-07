@@ -185,8 +185,8 @@ The EVPO advantage computation is in `ragen/trainer/agent_trainer.py`:
 
 This project builds upon:
 - [verl](https://github.com/volcengine/verl) — Scalable RL training framework
-- [RAGEN](https://github.com/ZihanWang314/RAGEN) — Multi-turn agent RL framework
-- [webshop-minimal](https://github.com/ZihanWang314/webshop-minimal) — WebShop environment
+- [RAGEN](https://github.com/anonymous/RAGEN) — Multi-turn agent RL framework
+- [webshop-minimal](https://github.com/anonymous/webshop-minimal) — WebShop environment
 
 ## License
 

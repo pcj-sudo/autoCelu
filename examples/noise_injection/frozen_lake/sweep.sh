@@ -18,7 +18,8 @@ run_noise() {
         trainer.project_name=evpo_noise_injection
 }
 
+run_noise 0
 run_noise 0.3
+run_noise 0.5
 run_noise 1
-run_noise 3
 run_noise 10

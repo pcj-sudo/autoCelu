@@ -15,7 +15,6 @@ MKL_SERVICE_FORCE_INTEL=1 python train.py --config-name _2_sokoban \
     actor_rollout_ref.rollout.free_cache_engine=False \
     actor_rollout_ref.rollout.enforce_eager=False \
     algorithm.ev_loo_return_value_blend=true \
-    algorithm.zero_values_exclude_self_from_mean=true \
     algorithm.zero_values_mean_type=token_mean \
     actor_rollout_ref.actor.optim.lr=0.000004 \
     trainer.total_training_steps=400 \

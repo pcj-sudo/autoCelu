@@ -9,4 +9,5 @@ python train.py --config-name _3_frozen_lake \
     trainer.experiment_name=frozen_lake_PPO \
     model_path="Qwen/Qwen2.5-3B-Instruct" \
     actor_rollout_ref.rollout.rollout_filter_ratio=1 \
+    trainer.total_training_steps=200 \
     trainer.project_name=evpo_main

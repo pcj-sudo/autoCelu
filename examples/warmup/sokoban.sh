@@ -15,6 +15,6 @@ python train.py --config-name _2_sokoban \
     actor_rollout_ref.rollout.free_cache_engine=False \
     actor_rollout_ref.rollout.enforce_eager=False \
     actor_rollout_ref.actor.optim.lr=0.000004 \
-    trainer.total_training_steps=500 \
+    trainer.total_training_steps=400 \
     +algorithm.zero_values_before_step=50 \
     trainer.project_name=evpo_coldstart

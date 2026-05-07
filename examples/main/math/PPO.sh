@@ -16,6 +16,7 @@ python train.py --config-name _8_math \
     actor_rollout_ref.rollout.layered_summon=True \
     actor_rollout_ref.rollout.rollout_filter_ratio=1 \
     algorithm.use_kl_in_reward=False \
+    grpo_advantage_length_weight=True \
     actor_rollout_ref.actor.ppo_epochs=1 \
     actor_rollout_ref.actor.use_kl_loss=False \
     actor_rollout_ref.actor.kl_loss_coef=0.0 \

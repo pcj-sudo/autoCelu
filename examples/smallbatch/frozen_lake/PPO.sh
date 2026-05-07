@@ -10,4 +10,5 @@ python train.py --config-name _3_frozen_lake \
     model_path="Qwen/Qwen2.5-3B-Instruct" \
     actor_rollout_ref.rollout.rollout_filter_ratio=1 \
     es_manager.train.group_size=8 \
+    trainer.total_training_steps=200 \
     trainer.project_name=evpo_smallbatch

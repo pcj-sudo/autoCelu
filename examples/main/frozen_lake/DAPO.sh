@@ -17,4 +17,5 @@ python train.py --config-name _3_frozen_lake \
     actor_rollout_ref.actor.use_kl_loss=False \
     actor_rollout_ref.actor.clip_ratio_low=0.2 \
     actor_rollout_ref.actor.clip_ratio_high=0.28 \
+    trainer.total_training_steps=200 \
     trainer.project_name=evpo_main

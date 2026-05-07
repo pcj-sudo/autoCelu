@@ -22,7 +22,7 @@ from verl.trainer.ppo.core_algos import (
     compute_value_loss,
 )
 
-# supported by Kangrui Wang
+
 def compute_bi_level_gae_advantage_return(
         token_level_rewards: torch.Tensor,
         values: torch.Tensor, 
