@@ -165,7 +165,6 @@ The EVPO advantage computation is in `ragen/trainer/agent_trainer.py`:
 | Sokoban | `_2_sokoban` | Qwen2.5-3B-Instruct | Puzzle solving |
 | WebShop | `_6_webshop` | Qwen2.5-3B-Instruct | Web shopping agent |
 | MATH | `_8_math` | Qwen2.5-7B-Instruct | Mathematical reasoning |
-| Countdown | `_4_countdown` | Qwen2.5-3B-Instruct | Number game |
 
 ## Citation
 
