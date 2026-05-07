@@ -173,21 +173,19 @@ The EVPO advantage computation is in `ragen/trainer/agent_trainer.py`:
 ## Citation
 
 ```bibtex
-@article{pan2025evpo,
+@article{anonymous2025evpo,
   title={Explained Variance Policy Optimization for Adaptive Critic Utilization in LLM Post-Training},
-  author={Pan, Chengjun and Liu, Shichun and Lin, Jiahang and Zhu, Dingwei and Zhang, Jiazheng and Dou, Shihan and Gao, Songyang and Han, Zhenhua and Wang, Binghai and Zheng, Rui and Huang, Xuanjing and Gui, Tao and Feng, Yansong},
-  journal={arXiv preprint arXiv:2604.19485},
+  author={Anonymous},
   year={2025}
 }
 ```
 
 ## Acknowledgements
 
-This project builds upon:
+This codebase is built upon [RAGEN](https://github.com/anonymous/RAGEN), a multi-turn agent RL framework. We also use:
 - [verl](https://github.com/volcengine/verl) — Scalable RL training framework
-- [RAGEN](https://github.com/anonymous/RAGEN) — Multi-turn agent RL framework
 - [webshop-minimal](https://github.com/anonymous/webshop-minimal) — WebShop environment
 
 ## License
 
-This project is licensed under the Apache License 2.0 — see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
