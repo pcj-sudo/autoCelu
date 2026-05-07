@@ -6,9 +6,6 @@ Official implementation for the paper:
 
 Anonymous Authors
 
-<p align="center">
-  <img src="public/framework.png" width="80%">
-</p>
 
 ## Overview
 
