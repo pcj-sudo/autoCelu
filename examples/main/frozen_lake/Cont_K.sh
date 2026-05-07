@@ -12,4 +12,4 @@ python train.py --config-name _3_frozen_lake \
     algorithm.ev_loo_return_value_blend=true \
     algorithm.zero_values_exclude_self_from_mean=true \
     algorithm.zero_values_mean_type=token_mean \
-    trainer.project_name=evpo_frozen_lake
+    trainer.project_name=evpo_main

@@ -10,4 +10,4 @@ python train.py --config-name _3_frozen_lake \
     model_path="Qwen/Qwen2.5-3B-Instruct" \
     actor_rollout_ref.rollout.rollout_filter_ratio=1 \
     algorithm.adv_estimator=grpo \
-    trainer.project_name=evpo_frozen_lake
+    trainer.project_name=evpo_main

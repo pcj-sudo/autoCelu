@@ -31,4 +31,4 @@ python train.py --config-name _8_math \
     actor_rollout_ref.actor.clip_ratio_high=0.28 \
     agent_proxy.max_turn=1 \
     trainer.total_training_steps=200 \
-    trainer.project_name=evpo_math
+    trainer.project_name=evpo_main

@@ -24,4 +24,4 @@ MKL_SERVICE_FORCE_INTEL=1 python train.py --config-name _2_sokoban \
     actor_rollout_ref.actor.clip_ratio_high=0.28 \
     actor_rollout_ref.actor.optim.lr=0.000004 \
     trainer.total_training_steps=400 \
-    trainer.project_name=evpo_sokoban
+    trainer.project_name=evpo_main

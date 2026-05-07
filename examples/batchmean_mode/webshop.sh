@@ -6,7 +6,7 @@ export WANDB_MODE="${WANDB_MODE:-offline}"
 
 python train.py --config-name _6_webshop \
     system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
-    trainer.experiment_name=webshop_threshold1 \
+    trainer.experiment_name=webshop_batchmean_mode \
     micro_batch_size_per_gpu=1 \
     model_path="Qwen/Qwen2.5-3B-Instruct" \
     actor_rollout_ref.rollout.rollout_filter_ratio=1 \
@@ -29,4 +29,4 @@ python train.py --config-name _6_webshop \
     actor_rollout_ref.actor.entropy_coeff=0.005 \
     actor_rollout_ref.rollout.gpu_memory_utilization=0.4 \
     trainer.total_training_steps=100 \
-    trainer.project_name=evpo_webshop
+    trainer.project_name=evpo_batchmean_mode

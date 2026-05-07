@@ -26,4 +26,4 @@ python train.py --config-name _6_webshop \
     algorithm.kl_ctrl.kl_coef=0.001 \
     actor_rollout_ref.actor.entropy_coeff=0.005 \
     actor_rollout_ref.rollout.gpu_memory_utilization=0.4 \
-    trainer.project_name=evpo_webshop
+    trainer.project_name=evpo_main

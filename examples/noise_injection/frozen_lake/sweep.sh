@@ -15,7 +15,7 @@ run_noise() {
         actor_rollout_ref.rollout.rollout_filter_ratio=1 \
         algorithm.add_noise_to_values_for_actor=true \
         algorithm.value_noise_std=${SIGMA} \
-        trainer.project_name=evpo_frozen_lake_noise
+        trainer.project_name=evpo_noise_injection
 }
 
 run_noise 0.3

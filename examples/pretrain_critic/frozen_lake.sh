@@ -6,10 +6,10 @@ set -e
 export WANDB_API_KEY="${WANDB_API_KEY:-your_wandb_api_key_here}"
 export WANDB_MODE="${WANDB_MODE:-offline}"
 
-PHASE1_PROJECT="evpo_frozen_lake"
-PHASE1_EXP="frozen_lake_pretrain_critic_phase1"
-PHASE2_PROJECT="evpo_frozen_lake"
-PHASE2_EXP="frozen_lake_pretrain_critic_phase2"
+PHASE1_PROJECT="evpo_critic_warmup"
+PHASE1_EXP="frozen_lake_critic_warmup_phase1"
+PHASE2_PROJECT="evpo_critic_warmup"
+PHASE2_EXP="frozen_lake_critic_warmup_phase2"
 
 PHASE1_CKPT_DIR="checkpoints/${PHASE1_PROJECT}/${PHASE1_EXP}"
 PHASE2_CKPT_DIR="checkpoints/${PHASE2_PROJECT}/${PHASE2_EXP}"

@@ -6,10 +6,10 @@ export WANDB_MODE="${WANDB_MODE:-offline}"
 
 python train.py --config-name _3_frozen_lake \
     system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
-    trainer.experiment_name=frozen_lake_threshold1 \
+    trainer.experiment_name=frozen_lake_batchmean_mode \
     model_path="Qwen/Qwen2.5-3B-Instruct" \
     actor_rollout_ref.rollout.rollout_filter_ratio=1 \
     algorithm.zero_values_on_negative_vf_explained_var=true \
     algorithm.zero_values_vf_explained_var_threshold=1 \
     algorithm.zero_values_mean_type=token_mean \
-    trainer.project_name=evpo_frozen_lake
+    trainer.project_name=evpo_batchmean_mode

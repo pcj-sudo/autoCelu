@@ -10,4 +10,4 @@ python train.py --config-name _3_frozen_lake \
     trainer.experiment_name=frozen_lake_StarPO_S \
     model_path="Qwen/Qwen2.5-3B-Instruct" \
     actor_rollout_ref.rollout.rollout_filter_ratio=1 \
-    trainer.project_name=evpo_frozen_lake
+    trainer.project_name=evpo_main

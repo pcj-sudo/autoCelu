@@ -19,4 +19,4 @@ MKL_SERVICE_FORCE_INTEL=1 python train.py --config-name _2_sokoban \
     algorithm.zero_values_mean_type=token_mean \
     actor_rollout_ref.actor.optim.lr=0.000004 \
     trainer.total_training_steps=400 \
-    trainer.project_name=evpo_sokoban
+    trainer.project_name=evpo_main

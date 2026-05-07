@@ -11,4 +11,4 @@ python train.py --config-name _3_frozen_lake \
     actor_rollout_ref.rollout.rollout_filter_ratio=1 \
     algorithm.zero_values_on_negative_vf_explained_var=true \
     algorithm.zero_values_mean_type=token_mean \
-    trainer.project_name=evpo_frozen_lake
+    trainer.project_name=evpo_main

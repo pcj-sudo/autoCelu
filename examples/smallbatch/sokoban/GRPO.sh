@@ -6,7 +6,7 @@ export WANDB_MODE="${WANDB_MODE:-offline}"
 
 python train.py --config-name _2_sokoban \
     system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
-    trainer.experiment_name=sokoban_GRPO_smallbatch \
+    trainer.experiment_name=sokoban_GRPO_M8 \
     model_path="Qwen/Qwen2.5-3B-Instruct" \
     actor_rollout_ref.rollout.rollout_filter_ratio=1 \
     micro_batch_size_per_gpu=2 \
@@ -18,4 +18,4 @@ python train.py --config-name _2_sokoban \
     actor_rollout_ref.actor.optim.lr=0.000004 \
     trainer.total_training_steps=400 \
     es_manager.train.group_size=8 \
-    trainer.project_name=evpo_sokoban_smallbatch
+    trainer.project_name=evpo_smallbatch

@@ -11,4 +11,4 @@ MKL_SERVICE_FORCE_INTEL=1 python train.py --config-name _2_sokoban \
     trainer.experiment_name=sokoban_StarPO_S \
     model_path="Qwen/Qwen2.5-3B-Instruct" \
     trainer.total_training_steps=400 \
-    trainer.project_name=evpo_sokoban
+    trainer.project_name=evpo_main

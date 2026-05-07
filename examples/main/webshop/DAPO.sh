@@ -29,4 +29,4 @@ python train.py --config-name _6_webshop \
     actor_rollout_ref.actor.optim.clip_grad=0.5 \
     critic.optim.clip_grad=0.5 \
     actor_rollout_ref.rollout.gpu_memory_utilization=0.4 \
-    trainer.project_name=evpo_webshop
+    trainer.project_name=evpo_main

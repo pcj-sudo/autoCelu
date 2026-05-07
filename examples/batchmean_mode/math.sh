@@ -6,7 +6,7 @@ export WANDB_MODE="${WANDB_MODE:-offline}"
 
 python train.py --config-name _8_math \
     system.CUDA_VISIBLE_DEVICES=\"0,1,2,3,4,5,6,7\" trainer.n_gpus_per_node=8 \
-    trainer.experiment_name=math_threshold1 \
+    trainer.experiment_name=math_batchmean_mode \
     micro_batch_size_per_gpu=4 \
     model_path="Qwen/Qwen2.5-7B-Instruct" \
     actor_rollout_ref.model.lora_rank=32 \
@@ -30,4 +30,4 @@ python train.py --config-name _8_math \
     actor_rollout_ref.actor.clip_ratio_high=0.2 \
     agent_proxy.max_turn=1 \
     trainer.total_training_steps=200 \
-    trainer.project_name=evpo_math
+    trainer.project_name=evpo_batchmean_mode
