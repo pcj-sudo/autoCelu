@@ -67,7 +67,7 @@ wandb*/
 traces/
 tracesS/
 batch_snapshots/
-outputs_pancj/
+outputs_local/
 trash/
 results/
 

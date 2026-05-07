@@ -2,9 +2,9 @@
 
 Official implementation for the paper:
 
-**[Explained Variance Policy Optimization for Adaptive Critic Utilization in LLM Post-Training](https://arxiv.org/abs/2604.19485)**
+**[Explained Variance Policy Optimization for Adaptive Critic Utilization in LLM Post-Training](#)**
 
-Chengjun Pan, Shichun Liu, Jiahang Lin, Dingwei Zhu, Jiazheng Zhang, Shihan Dou, Songyang Gao, Zhenhua Han, Binghai Wang, Rui Zheng, Xuanjing Huang, Tao Gui, Yansong Feng
+Anonymous Authors
 
 <p align="center">
   <img src="public/framework.png" width="80%">
