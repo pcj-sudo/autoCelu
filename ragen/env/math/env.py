@@ -106,8 +106,12 @@ class MathEnv(BaseLanguageBasedEnv):
 
     def reset(self, seed=None, mode=None):
         dataset = self._get_dataset(mode)
-        with all_seed(seed):
-            idx = random.randint(0, len(dataset) - 1)
+        # sequential=True: idx 由 seed 决定的顺序取题（% len 保证同一 batch 内不撞题）；否则随机抽样（有放回）
+        if getattr(self.config, "sequential", False) and seed is not None:
+            idx = seed % len(dataset)
+        else:
+            with all_seed(seed):
+                idx = random.randint(0, len(dataset) - 1)
         item = dataset[idx]
         self.current_question = item["query"]
         self.correct_answer = str(item["ground_truth"]).strip()

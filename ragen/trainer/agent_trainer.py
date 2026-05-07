@@ -1197,7 +1197,7 @@ class RayAgentTrainer(VerlRayPPOTrainer):
 
                 # # Save batch every 10 steps
                 # if self.global_steps % 10 == 0:
-                batch_save_dir = os.path.join("/home/pancj/RAGEN2", "batch_snapshots")
+                batch_save_dir = os.path.join("./output", "batch_snapshots")
                 os.makedirs(batch_save_dir, exist_ok=True)
                 batch_save_path = os.path.join(batch_save_dir, f"batch_step_{self.global_steps}.pt")
                 torch.save(batch, batch_save_path)

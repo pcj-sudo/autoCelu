@@ -11,7 +11,7 @@ seed:
 
 micro_batch_size_per_gpu: 4
 ppo_mini_batch_size: 32
-model_path: /gpfs/models/huggingface.co/Qwen/Qwen2.5-7B
+model_path: Qwen/Qwen2.5-7B
 enable_response_mask: True # Enabling response mask could improve stability of rollout/old_log_prob, as P(st|history) are no longer calculated in loss here. See https://docs.google.com/document/d/1bg7obeiKTExuHHBl5uOiSpec5uLDZ2Tgvxy6li5pHX4/edit?usp=sharing for more details.
 grpo_advantage_length_weight: False # if you do not enable this and critic/advantage_estimator is GRPO, and the critic/advantages/mean is too low, then you can try enabling this to encourage reasoning and forbid collapse
 
@@ -126,8 +126,8 @@ trainer:
   generations_to_log_to_wandb: 
     val: 20
   logger: [ 'console', 'wandb' ]
-  max_actor_ckpt_to_keep: 1
-  max_critic_ckpt_to_keep: 1
+  max_actor_ckpt_to_keep: null
+  max_critic_ckpt_to_keep: null
 
 agent_proxy:
   max_context_window: -1 # set a value > 0 to enable context window for long trajectory
